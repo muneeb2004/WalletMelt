@@ -3,7 +3,7 @@ type: state
 status: stable
 priority: high
 created: 2026-09-13
-updated: 2026-11-22
+updated: 2026-12-23
 domain: control
 related:
   - "[[Project-Constitution]]"
@@ -34,6 +34,7 @@ related:
   - **SVG Overrides**: Persisted in `custom_icons/overrides/<id>.svg` and managed by `SvgCustomizationService`.
 - **Security & Integrity**:
   - PIN storage using PBKDF2-HMAC-SHA256 (100,000 iterations, random 32-byte salt) in `flutter_secure_storage`. *(Corrected 2026-11-22: earlier text said SHA-256.)*
+  - Branch `chore/dependency-phase-2a-secure-storage` moves `flutter_secure_storage` 10.3.1 to 11.2.0. The in-place upgrade check passed on one device (2026-12-23); **not released**, see [[Dependency-Upgrade-Roadmap]].
   - `PinLockController` with 30-second background grace period, 5-attempt / 30-second lockout throttle, and `FLAG_SECURE` window protection.
 
 ## 3. Database Schema State (Drift v14)
