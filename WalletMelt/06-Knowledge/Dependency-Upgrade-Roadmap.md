@@ -62,6 +62,9 @@ Order, each its own release with the full gate. Phases 0 and 1 were skipped by d
 Not checked on the device: backup restore, a new backup round trip, receipts, the production app ID, other Android versions or makers. The budget figure on screen comes from the database, so it does not prove the secure `monthlyBudgetAmount` value by itself; the PIN surviving in the same store does.
 
 Open question: 11 cannot read data written before 10 unless a 10.x build opened it first. The app used 9.2.4 only at 0.1.1+2, before v1.0.0. Did any pre-1.0.0 APK reach anyone?
+**2b to 2d (2026-12-23):** by the user's decision the rest of Phase 2 ships in one PR, one commit per package, instead of one release each.
+- 2b `local_auth` 3.0.4: the plugin now throws `LocalAuthException`; `BiometricService.resultForException` maps every code and only a `true` result unlocks.
+
 1. **`flutter_secure_storage` 10 to 11.2.0** (highest user risk). *Verify before execution:* read the 11.0.0 changelog and migration notes; confirm Android storage backend, cipher, and any wipe-on-failure option; confirm values written by 10.x are read back by 11.x on a real device. Decide whether to pass explicit options.
 2. **`local_auth` 2 to 3.0.2.** Affects unlock only, not stored data, but breaking unlock is a lockout. *Verify:* Android activity requirements (`FlutterFragmentActivity`), API renames, and the fail-closed behaviour in ADR-0004.
 3. **`file_picker` 12 to 13.4.1.** Currently a beta constraint. Backup import and export depend on it: test import, export and share end to end on a device.
