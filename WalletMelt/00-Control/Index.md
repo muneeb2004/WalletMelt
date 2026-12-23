@@ -70,6 +70,7 @@ Welcome to the **WalletMelt Engineering Control Plane**. This Obsidian vault ser
 - [[Technical-Debt-Registry]]: Controlled technical debt registry (no unauthorized refactors).
 - [[Database-Migration-Guide]]: Step-by-step schema upgrade and migration rules.
 - [[Backup-Format-Specification]]: JSON backup schema and conflict resolution specs.
+- [[Dependency-Upgrade-Roadmap]]: (proposed) phased package upgrades with data-loss invariants and release gate.
 - [[Toolchain-and-Environment]]: Verified SDKs, environment variables, and essential commands.
 
 ---

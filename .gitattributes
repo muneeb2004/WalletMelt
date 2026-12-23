@@ -4,3 +4,6 @@
 .githooks/* text eol=lf
 *.sh text eol=lf
 scripts/docs_map.txt text eol=lf
+
+# Frozen test fixtures must stay byte-identical
+test/fixtures/** -text

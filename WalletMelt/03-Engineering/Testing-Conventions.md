@@ -3,7 +3,7 @@ type: convention
 status: stable
 priority: high
 created: 2026-09-13
-updated: 2026-10-15
+updated: 2026-12-23
 domain: engineering
 related:
   - "[[Project-Constitution]]"
@@ -34,3 +34,9 @@ related:
 ## Screenshot tests
 - `RepaintBoundary.toImage` and `Image.toByteData` are real engine futures. Always call them inside `tester.runAsync`, otherwise the test never completes. See `test/screenshots/screenshot_harness.dart`.
 - Do not run `flutter test` or `flutter analyze` while a release APK build is running: `flutter test` regenerates `GeneratedPluginRegistrant.java` with dev-only plugins (`integration_test`) and breaks the Gradle build.
+
+## Upgrade safety tests (2026-12-23)
+- `test/fixtures/backups/` is frozen. Never regenerate or edit a fixture: a failure means the code broke old backups. Add a new file for a newer release instead.
+- `test/services/export/backup_fixture_test.dart` and `test/database/database_path_test.dart` guard dependency upgrades, see [[Dependency-Upgrade-Roadmap]].
+- The fixture restore runs in both Full Replace and Safe Merge, then imports the icon. For Safe Merge, give the dry-run planner the categories already in the database, or the restore fails its category count check.
+- The database-path test mocks the `com.tekartik.sqflite` channel and sets `databaseFactory = databaseFactorySqflitePlugin`.
