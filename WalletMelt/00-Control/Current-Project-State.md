@@ -37,7 +37,7 @@ related:
   - `main` has `flutter_secure_storage` 11.2.0 (its phone check ran stale code and is invalid; rechecked on an emulator 2026-12-24). Branch `chore/dependency-phase-2b` adds `local_auth` 3.0.4, `file_picker` 13.6.3 and drops the direct `sqlite3_flutter_libs` dependency. **Not released**, see [[Dependency-Upgrade-Roadmap]].
   - `file_picker` is on the stable 13 line (no longer a 12 beta constraint).
   - SQLite still comes from `sqlite3` 3.x build hooks; no direct `sqlite3_flutter_libs` entry.
-  - **Unconfirmed risk:** releases built on this machine after 2026-11-09 may contain 1.12.0 code (stale `libapp.so`, fixed 2026-12-24). Compare the version in the app's Settings with Android's App info on a phone running a release.
+  - **Stale-build check (2026-12-24):** local builds after 2026-11-09 could carry 1.12.0 code (fixed). The maintainer's phone shows 1.12.2 in Settings, so that install is current. Any other APK shared from this machine in that window is unverified.
   - `PinLockController` with 30-second background grace period, 5-attempt / 30-second lockout throttle, and `FLAG_SECURE` window protection.
 
 ## 3. Database Schema State (Drift v14)
