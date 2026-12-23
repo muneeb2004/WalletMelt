@@ -3,7 +3,7 @@ type: roadmap
 status: proposed
 priority: high
 created: 2026-11-22
-updated: 2026-12-23
+updated: 2026-12-24
 domain: build
 related:
   - "[[Database-Migration-Guide]]"
@@ -38,6 +38,7 @@ Goal: bring every package to its latest version **without any existing user losi
 Device check notes (2026-12-23):
 - `adb install` also installs into secondary profiles (Samsung Dual App). A key generated there by the empty copy is not a reset.
 - Split APKs carry a higher versionCode (arm64: 2000 + build) than the universal APK. A phone on a split build cannot be updated with the universal one; send it the matching split APK. Never uninstall to get around this.
+- **Stale Dart code (found 2026-12-24):** Gradle treated the JNI merge step as up to date after Flutter wrote a new `libapp.so`, so APKs built here after 2026-11-09 kept 1.12.0 Dart code under newer version numbers. `android/app/build.gradle.kts` now always reruns that step. Before any gate, check the version string inside `libapp.so`, not just the APK's version name.
 - After restoring `pubspec.yaml` from a copy, run `flutter pub get` before building, and confirm the plugin version inside the APK.
 
 ## 3. Phases
@@ -57,9 +58,9 @@ Device check notes (2026-12-23):
 ### Phase 2: data-tier majors
 Planned as one release each; the user later chose one PR for 2b to 2d (below). Phases 0 and 1 were skipped by decision on 2026-12-23 and are still open.
 
-**2a status (2026-12-23): upgrade check passed on a device, not yet released.** Only the three `flutter_secure_storage*` packages changed in the lockfile. `flutter analyze` and tests pass (tests use an in-memory map for secure storage). On a Galaxy S23 (Android 17), a release build of 10.3.1 was set up and upgraded in place to 11.2.0, using the `screenshots` app ID without `SCREENSHOT_MODE` so the real app was not touched. Lock screen, wrong PIN, PIN unlock, fingerprint unlock, the expense and the budget figure all held, and logcat showed no reset, migration or key errors.
+**2a status:** the 2026-12-23 phone check is **invalid**: both APKs carried stale 1.12.0 Dart code (see the build note in section 2), so new native code ran with old Dart code. Only the three `flutter_secure_storage*` packages changed in the lockfile. Rechecked on an emulator on 2026-12-24 with correct code (below); not rechecked on a phone, not released.
 
-Not checked on the device: backup restore, a new backup round trip, receipts, the production app ID, other Android versions or makers. The budget figure on screen comes from the database, so it does not prove the secure `monthlyBudgetAmount` value by itself; the PIN surviving in the same store does.
+The budget figure on screen comes from the database, so it does not prove the secure `monthlyBudgetAmount` value by itself; the PIN surviving in the same store does.
 
 Open question: 11 cannot read data written before 10 unless a 10.x build opened it first. The app used 9.2.4 only at 0.1.1+2, before v1.0.0. Did any pre-1.0.0 APK reach anyone?
 **2b to 2d (2026-12-23):** by the user's decision the rest of Phase 2 ships in one PR, one commit per package, instead of one release each.
@@ -67,10 +68,9 @@ Open question: 11 cannot read data written before 10 unless a 10.x build opened 
 - 2c `file_picker` 13.6.3 (13.4.1 was superseded): no call-site changes. The app used none of the removed parameters. Backup import and receipt save swallow errors and look like a cancel, so only a device run proves them.
 - 2d SQLite packaging: the app already ran `sqlite3` 3.5.2 (build hooks). Only the direct `sqlite3_flutter_libs` entry was removed; it is an empty end-of-life package and stays transitively through `drift_flutter`. `sqlite3` 3.9 is still not resolvable (Phase 3).
 
-**2b to 2d status:** `flutter analyze` clean, 704 tests pass, the arm64 release build succeeds and its `libsqlite3.so` is byte-identical to the 10.3.1 baseline's. **The device check has not run** (no phone connected). Before merge, upgrade `build/gate/test-baseline-fss10.apk` in place to the candidate and check:
-- fingerprint unlocks; cancelling the prompt leaves the app locked with the PIN usable; backgrounding mid-prompt does not unlock; repeated wrong fingers lock out and the PIN still works;
-- the old encrypted backup restores through the picker, a new one round-trips, cancelling the picker is harmless;
-- saving a receipt and importing an SVG both work.
+**Upgrade check, 2a to 2d together (2026-12-24, Android 17 emulator):** in-place upgrade from a 10.3.1 test build (1.12.0 app code, old plugins) to this branch, `screenshots` app ID. Passed: PIN survived, wrong PIN refused, fingerprint unlock, cancelling and backgrounding leave the app locked, lockout falls back to the system credential prompt and then still needs a fingerprint or the app PIN, data and budget unchanged, the old v1.12.0 backup (decrypted from the fixture) restores through the picker by safe merge, cancelling the picker is harmless, receipt save and SVG import work, no reset, migration or crash lines in logcat.
+
+Not checked: a new backup round trip (export only offers the share sheet, which cannot save on the emulator), a physical phone, the production app ID, Android 7 or 8. One "not responding" dialog appeared while the arm64 build ran under the emulator's ARM translation; it did not recur with the native x86_64 build.
 
 1. **`flutter_secure_storage` 10 to 11.2.0** (highest user risk). *Verify before execution:* read the 11.0.0 changelog and migration notes; confirm Android storage backend, cipher, and any wipe-on-failure option; confirm values written by 10.x are read back by 11.x on a real device. Decide whether to pass explicit options.
 2. **`local_auth` 2 to 3.0.4** (done in code). Affects unlock only, not stored data, but breaking unlock is a lockout. *Verify:* Android activity requirements (`FlutterFragmentActivity`), API renames, and the fail-closed behaviour in ADR-0004.
