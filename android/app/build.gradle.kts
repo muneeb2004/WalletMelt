@@ -103,3 +103,11 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Gradle reported the JNI merge step as up to date after Flutter had written a
+// new libapp.so, so APKs shipped old Dart code. Always rerun it.
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("JniLibFolders")) {
+        outputs.upToDateWhen { false }
+    }
+}

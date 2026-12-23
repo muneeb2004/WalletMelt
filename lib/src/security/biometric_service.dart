@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -185,12 +186,9 @@ class BiometricService {
 
       final authenticated = await _localAuth.authenticate(
         localizedReason: localizedReason,
-        options: const AuthenticationOptions(
-          biometricOnly: true,
-          stickyAuth: true,
-          useErrorDialogs: false,
-          sensitiveTransaction: true,
-        ),
+        biometricOnly: true,
+        persistAcrossBackgrounding: true,
+        sensitiveTransaction: true,
       );
 
       if (authenticated) {
@@ -198,33 +196,40 @@ class BiometricService {
       } else {
         return const BiometricAuthResult.canceled();
       }
-    } on PlatformException catch (e) {
-      switch (e.code) {
-        case 'NotAvailable':
-        case 'PasscodeNotSet':
-        case 'no_biometrics_available':
-          return const BiometricAuthResult.notAvailable('Biometrics not available on this device');
-        case 'NotEnrolled':
-        case 'no_fingerprint_enrolled':
-        case 'no_face_enrolled':
-          return const BiometricAuthResult.notEnrolled('No biometrics enrolled');
-        case 'LockedOut':
-          return const BiometricAuthResult.lockedOut('Too many failed attempts. Try again later.');
-        case 'PermanentlyLockedOut':
-          return const BiometricAuthResult.permanentlyLockedOut('Biometrics locked. Enter PIN to unlock.');
-        case 'auth_in_progress':
-          return const BiometricAuthResult.error('Authentication already in progress');
-        case 'UserCancel':
-        case 'SystemCancel':
-        case 'AppCancel':
-          return const BiometricAuthResult.canceled();
-        default:
-          return const BiometricAuthResult.failure('Biometric authentication failed');
-      }
+    } on LocalAuthException catch (e) {
+      return resultForException(e.code);
     } catch (_) {
       return const BiometricAuthResult.failure('Biometric authentication failed');
     } finally {
       _isAuthenticating = false;
+    }
+  }
+
+  /// Maps a plugin failure to an app result. None of these may unlock the app.
+  @visibleForTesting
+  static BiometricAuthResult resultForException(LocalAuthExceptionCode code) {
+    switch (code) {
+      case LocalAuthExceptionCode.userCanceled:
+      case LocalAuthExceptionCode.systemCanceled:
+      case LocalAuthExceptionCode.timeout:
+      case LocalAuthExceptionCode.userRequestedFallback:
+        return const BiometricAuthResult.canceled();
+      case LocalAuthExceptionCode.noCredentialsSet:
+      case LocalAuthExceptionCode.noBiometricHardware:
+      case LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable:
+        return const BiometricAuthResult.notAvailable('Biometrics not available on this device');
+      case LocalAuthExceptionCode.noBiometricsEnrolled:
+        return const BiometricAuthResult.notEnrolled('No biometrics enrolled');
+      case LocalAuthExceptionCode.temporaryLockout:
+        return const BiometricAuthResult.lockedOut('Too many failed attempts. Try again later.');
+      case LocalAuthExceptionCode.biometricLockout:
+        return const BiometricAuthResult.permanentlyLockedOut('Biometrics locked. Enter PIN to unlock.');
+      case LocalAuthExceptionCode.authInProgress:
+        return const BiometricAuthResult.error('Authentication already in progress');
+      // The plugin may add codes without a major release.
+      // ignore: no_default_cases
+      default:
+        return const BiometricAuthResult.failure('Biometric authentication failed');
     }
   }
 

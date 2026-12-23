@@ -3,7 +3,7 @@ type: convention
 status: stable
 priority: high
 created: 2026-09-13
-updated: 2026-10-15
+updated: 2026-12-24
 domain: engineering
 related:
   - "[[Project-Constitution]]"
@@ -59,3 +59,6 @@ When `android/local.properties` has no `storeFile`, release builds are signed wi
 - To make an unsigned release build fail instead (for a publishing pipeline), pass `-Pwalletmelt.requireReleaseSigning=true` or set `WALLETMELT_REQUIRE_RELEASE_SIGNING=true`.
 
 Debug-signed APKs must not be published. Once users install a build signed with one key, an update signed with another key cannot install over it. Choose the release keystore before the first public release and keep it backed up.
+
+## Stale Dart code in APKs (2026-12-24)
+Gradle reported `merge<Variant>JniLibFolders` as up to date after Flutter had written a new `libapp.so`, so APKs packaged Dart code from an earlier build while native plugins and the version name were current. `android/app/build.gradle.kts` marks those tasks as never up to date. To verify a release, unzip `lib/arm64-v8a/libapp.so` and check that it contains the current version string. Tests and `flutter analyze` cannot catch this. With the fix, a `production` release build carried 1.12.2 code in all three ABIs and its 90 Flutter assets matched the fresh intermediates (2026-12-24).

@@ -3,7 +3,7 @@ type: architecture
 status: stable
 priority: high
 created: 2026-09-13
-updated: 2026-10-18
+updated: 2026-12-23
 domain: architecture
 related:
   - "[[Application-Architecture]]"
@@ -14,7 +14,7 @@ related:
 # Database and Drift Architecture
 
 ## 1. Storage Engine
-- **Engine**: SQLite via Drift (`drift_flutter` / `sqlite3_flutter_libs`).
+- **Engine**: SQLite via Drift (`drift_flutter`; the SQLite library is built by the `sqlite3` 3.x build hooks).
 - **Schema Version**: `14`.
 - **Database File**: Stored in platform database directory as `wallet_melt.db`.
 
