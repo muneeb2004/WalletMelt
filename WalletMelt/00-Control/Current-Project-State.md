@@ -36,6 +36,7 @@ related:
   - PIN storage using PBKDF2-HMAC-SHA256 (100,000 iterations, random 32-byte salt) in `flutter_secure_storage`. *(Corrected 2026-11-22: earlier text said SHA-256.)*
   - `main` has `flutter_secure_storage` 11.2.0 (in-place upgrade check passed on one device, 2026-12-23). Branch `chore/dependency-phase-2b` adds `local_auth` 3.0.4, `file_picker` 13.6.3 and drops the direct `sqlite3_flutter_libs` dependency. **Not released**, see [[Dependency-Upgrade-Roadmap]].
   - `file_picker` is on the stable 13 line (no longer a 12 beta constraint).
+  - SQLite still comes from `sqlite3` 3.x build hooks; no direct `sqlite3_flutter_libs` entry.
   - `PinLockController` with 30-second background grace period, 5-attempt / 30-second lockout throttle, and `FLAG_SECURE` window protection.
 
 ## 3. Database Schema State (Drift v14)

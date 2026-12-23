@@ -65,6 +65,7 @@ Open question: 11 cannot read data written before 10 unless a 10.x build opened 
 **2b to 2d (2026-12-23):** by the user's decision the rest of Phase 2 ships in one PR, one commit per package, instead of one release each.
 - 2b `local_auth` 3.0.4: the plugin now throws `LocalAuthException`; `BiometricService.resultForException` maps every code and only a `true` result unlocks.
 - 2c `file_picker` 13.6.3 (13.4.1 was superseded): no call-site changes. The app used none of the removed parameters. Backup import and receipt save swallow errors and look like a cancel, so only a device run proves them.
+- 2d SQLite packaging: the app already ran `sqlite3` 3.5.2 (build hooks). Only the direct `sqlite3_flutter_libs` entry was removed; it is an empty end-of-life package and stays transitively through `drift_flutter`. `sqlite3` 3.9 is still not resolvable (Phase 3).
 
 1. **`flutter_secure_storage` 10 to 11.2.0** (highest user risk). *Verify before execution:* read the 11.0.0 changelog and migration notes; confirm Android storage backend, cipher, and any wipe-on-failure option; confirm values written by 10.x are read back by 11.x on a real device. Decide whether to pass explicit options.
 2. **`local_auth` 2 to 3.0.2.** Affects unlock only, not stored data, but breaking unlock is a lockout. *Verify:* Android activity requirements (`FlutterFragmentActivity`), API renames, and the fail-closed behaviour in ADR-0004.
