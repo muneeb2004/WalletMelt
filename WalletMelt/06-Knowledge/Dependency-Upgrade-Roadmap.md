@@ -67,6 +67,11 @@ Open question: 11 cannot read data written before 10 unless a 10.x build opened 
 - 2c `file_picker` 13.6.3 (13.4.1 was superseded): no call-site changes. The app used none of the removed parameters. Backup import and receipt save swallow errors and look like a cancel, so only a device run proves them.
 - 2d SQLite packaging: the app already ran `sqlite3` 3.5.2 (build hooks). Only the direct `sqlite3_flutter_libs` entry was removed; it is an empty end-of-life package and stays transitively through `drift_flutter`. `sqlite3` 3.9 is still not resolvable (Phase 3).
 
+**2b to 2d status:** `flutter analyze` clean, 704 tests pass, the arm64 release build succeeds and its `libsqlite3.so` is byte-identical to the 10.3.1 baseline's. **The device check has not run** (no phone connected). Before merge, upgrade `build/gate/test-baseline-fss10.apk` in place to the candidate and check:
+- fingerprint unlocks; cancelling the prompt leaves the app locked with the PIN usable; backgrounding mid-prompt does not unlock; repeated wrong fingers lock out and the PIN still works;
+- the old encrypted backup restores through the picker, a new one round-trips, cancelling the picker is harmless;
+- saving a receipt and importing an SVG both work.
+
 1. **`flutter_secure_storage` 10 to 11.2.0** (highest user risk). *Verify before execution:* read the 11.0.0 changelog and migration notes; confirm Android storage backend, cipher, and any wipe-on-failure option; confirm values written by 10.x are read back by 11.x on a real device. Decide whether to pass explicit options.
 2. **`local_auth` 2 to 3.0.2.** Affects unlock only, not stored data, but breaking unlock is a lockout. *Verify:* Android activity requirements (`FlutterFragmentActivity`), API renames, and the fail-closed behaviour in ADR-0004.
 3. **`file_picker` 12 to 13.4.1.** Currently a beta constraint. Backup import and export depend on it: test import, export and share end to end on a device.
