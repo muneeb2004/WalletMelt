@@ -3,7 +3,7 @@ type: registry
 status: active
 priority: high
 created: 2026-09-13
-updated: 2026-10-17
+updated: 2026-12-23
 domain: engineering
 related:
   - "[[Current-Project-State]]"
@@ -101,6 +101,13 @@ related:
 - **Full fix**: store a per-currency exponent, or move to a 1/1000 scale. That needs a schema migration across about 10 tables, a backup format bump and an ADR.
 - **Priority**: Low while users are PKR-first; raise it before marketing to Gulf users.
 - **Related Code**: `lib/src/utils/currency_format.dart`, `lib/src/data/local/wallet_melt_database.dart`
+
+---
+
+### TD-012: Secure storage can wipe itself silently
+- **Problem**: `FlutterSecureStorage()` is used with default options, and the Dart default is `resetOnError: true` (10.3.1 and 11.2.0 alike). If Android cannot decrypt the store, the plugin deletes it. The app then sees no PIN and no monthly budget amount and opens unlocked.
+- **Not changed yet**: turning it off makes reads throw, `PinLockController` fails closed, and the PIN can never be checked, which is a permanent lockout without a recovery path. Changing it is a product decision.
+- **Related Code**: `lib/src/security/pin_storage.dart`, `lib/src/services/settings/settings_service.dart`
 
 ---
 

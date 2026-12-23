@@ -21,7 +21,7 @@ Goal: bring every package to its latest version **without any existing user losi
 
 1. **DB path never changes.** `wallet_melt_database.dart` resolves the file as `getDatabasesPath()` (from `sqflite`) + `wallet_melt.db`. `sqflite` is used for nothing else in `lib/`. Removing sqflite, or switching to `drift_flutter`'s default `driftDatabase()`, can point at a different folder and create an empty DB beside the real one, which users would see as total data loss. Any removal needs its own ADR with a file-move migration. Until then keep `sqflite`; `test/database/database_path_test.dart` pins the resolved path.
 2. **Schema stays at version 14.** No dependency release bumps `schemaVersion`. Regenerating `.g.dart` after a `drift`/`drift_dev` bump must produce no table or column diff (there is no `drift_schemas/` folder, so capture a schema dump before and after by hand).
-3. **Secure storage keeps reading old values.** `FlutterSecureStorage()` is created with default options in `pin_storage.dart`, `ledger_integrity_service.dart` and `settings_service.dart`. A change to defaults, backend or cipher in a major version can make old keys unreadable, which would lock users out or trip the ledger-tamper check. Verify what each caller does when a read throws.
+3. **Secure storage keeps reading old values.** `FlutterSecureStorage()` is created with default options in `pin_storage.dart` (PIN hash, salt, biometric flag, lockout) and `settings_service.dart` (`settings.monthlyBudgetAmount`). The Dart default is `resetOnError: true`: if the store cannot be decrypted the plugin deletes it instead of throwing, so the app opens with no PIN and no budget amount and looks healthy (TD-012).
 4. **Old encrypted backups still restore.** Backup crypto is custom (PBKDF2, AES-256-CTR, HMAC-SHA256 on top of `crypto`), archived with `archive`. `test/services/export/backup_fixture_test.dart` restores a frozen v1.12.0 backup (`test/fixtures/backups/`); it must pass after every phase.
 5. **No downgrade path.** Android blocks downgrades without an uninstall, which wipes data. A release that migrates forward cannot be rolled back, so the upgrade gate below must pass before release.
 6. **Per-release rules still apply:** version bump and plain-language What's New for each release, vault update, the 5-APK build.
@@ -31,9 +31,14 @@ Goal: bring every package to its latest version **without any existing user losi
 1. Install the **current production** APK (same applicationId and signing key).
 2. Add data, set a PIN, enable biometrics, make an encrypted backup, attach a receipt.
 3. Install the candidate over it: `adb install -r`.
-4. Check: data present, PIN and biometric unlock work, ledger integrity passes, receipts show, the old backup restores, new backup round-trips.
+4. Cold start and check: the lock screen appears, a wrong PIN is refused, the right PIN and biometrics unlock, the monthly budget amount is unchanged, data and receipts show, the old backup restores, a new backup round-trips. For secure-storage changes also search logcat for `resetOnError is enabled. Deleting`, `Migration failed` and `Key mismatch`; any hit fails.
 5. `flutter analyze`, `flutter test` and the token-guard ratchet pass.
 6. For data-tier phases, also take an on-device DB copy before first open (generalise `createPreV2BackupImpl`, which today only fires for schema versions below 5).
+
+Device check notes (2026-12-23):
+- `adb install` also installs into secondary profiles (Samsung Dual App). A key generated there by the empty copy is not a reset.
+- Split APKs carry a higher versionCode (arm64: 2000 + build) than the universal APK. A phone on a split build cannot be updated with the universal one; send it the matching split APK. Never uninstall to get around this.
+- After restoring `pubspec.yaml` from a copy, run `flutter pub get` before building, and confirm the plugin version inside the APK.
 
 ## 3. Phases
 
@@ -50,7 +55,13 @@ Goal: bring every package to its latest version **without any existing user losi
 - Batch into one release, or two if `go_router` needs real fixes.
 
 ### Phase 2: data-tier majors, one family per release
-Order, each its own release with the full gate:
+Order, each its own release with the full gate. Phases 0 and 1 were skipped by decision on 2026-12-23 and are still open.
+
+**2a status (2026-12-23): upgrade check passed on a device, not yet released.** Only the three `flutter_secure_storage*` packages changed in the lockfile. `flutter analyze` and tests pass (tests use an in-memory map for secure storage). On a Galaxy S23 (Android 17), a release build of 10.3.1 was set up and upgraded in place to 11.2.0, using the `screenshots` app ID without `SCREENSHOT_MODE` so the real app was not touched. Lock screen, wrong PIN, PIN unlock, fingerprint unlock, the expense and the budget figure all held, and logcat showed no reset, migration or key errors.
+
+Not checked on the device: backup restore, a new backup round trip, receipts, the production app ID, other Android versions or makers. The budget figure on screen comes from the database, so it does not prove the secure `monthlyBudgetAmount` value by itself; the PIN surviving in the same store does.
+
+Open question: 11 cannot read data written before 10 unless a 10.x build opened it first. The app used 9.2.4 only at 0.1.1+2, before v1.0.0. Did any pre-1.0.0 APK reach anyone?
 1. **`flutter_secure_storage` 10 to 11.2.0** (highest user risk). *Verify before execution:* read the 11.0.0 changelog and migration notes; confirm Android storage backend, cipher, and any wipe-on-failure option; confirm values written by 10.x are read back by 11.x on a real device. Decide whether to pass explicit options.
 2. **`local_auth` 2 to 3.0.2.** Affects unlock only, not stored data, but breaking unlock is a lockout. *Verify:* Android activity requirements (`FlutterFragmentActivity`), API renames, and the fail-closed behaviour in ADR-0004.
 3. **`file_picker` 12 to 13.4.1.** Currently a beta constraint. Backup import and export depend on it: test import, export and share end to end on a device.
