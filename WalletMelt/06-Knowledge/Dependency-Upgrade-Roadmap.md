@@ -15,7 +15,7 @@ related:
 
 # Dependency upgrade roadmap
 
-Goal: bring every package to its latest version **without any existing user losing data, PIN, ledger integrity or the ability to restore an old backup.** Snapshot taken 2026-11-22 from `flutter pub outdated` (Flutter 3.44.2 / Dart 3.12.2). Phase -1 is done (2026-12-23); no package has been upgraded. The app has moved to 1.12.2 since the snapshot, so re-run `flutter pub outdated` before Phase 0.
+Goal: bring every package to its latest version **without any existing user losing data, PIN, ledger integrity or the ability to restore an old backup.** Snapshot taken 2026-11-22 from `flutter pub outdated` (Flutter 3.44.2 / Dart 3.12.2). Phase -1 is done (2026-12-23); Phase 2 is upgraded in code but not released. The app has moved to 1.12.2 since the snapshot, so re-run `flutter pub outdated` before Phase 0.
 
 ## 1. Data-safety invariants (every phase must keep all of them)
 
@@ -54,8 +54,8 @@ Device check notes (2026-12-23):
 - `xml` is used by SVG customisation; check ADR-0007 overrides still load.
 - Batch into one release, or two if `go_router` needs real fixes.
 
-### Phase 2: data-tier majors, one family per release
-Order, each its own release with the full gate. Phases 0 and 1 were skipped by decision on 2026-12-23 and are still open.
+### Phase 2: data-tier majors
+Planned as one release each; the user later chose one PR for 2b to 2d (below). Phases 0 and 1 were skipped by decision on 2026-12-23 and are still open.
 
 **2a status (2026-12-23): upgrade check passed on a device, not yet released.** Only the three `flutter_secure_storage*` packages changed in the lockfile. `flutter analyze` and tests pass (tests use an in-memory map for secure storage). On a Galaxy S23 (Android 17), a release build of 10.3.1 was set up and upgraded in place to 11.2.0, using the `screenshots` app ID without `SCREENSHOT_MODE` so the real app was not touched. Lock screen, wrong PIN, PIN unlock, fingerprint unlock, the expense and the budget figure all held, and logcat showed no reset, migration or key errors.
 
@@ -73,9 +73,11 @@ Open question: 11 cannot read data written before 10 unless a 10.x build opened 
 - saving a receipt and importing an SVG both work.
 
 1. **`flutter_secure_storage` 10 to 11.2.0** (highest user risk). *Verify before execution:* read the 11.0.0 changelog and migration notes; confirm Android storage backend, cipher, and any wipe-on-failure option; confirm values written by 10.x are read back by 11.x on a real device. Decide whether to pass explicit options.
-2. **`local_auth` 2 to 3.0.2.** Affects unlock only, not stored data, but breaking unlock is a lockout. *Verify:* Android activity requirements (`FlutterFragmentActivity`), API renames, and the fail-closed behaviour in ADR-0004.
-3. **`file_picker` 12 to 13.4.1.** Currently a beta constraint. Backup import and export depend on it: test import, export and share end to end on a device.
-4. **`sqlite3` / `sqlite3_flutter_libs`.** `sqlite3_flutter_libs ^0.6.0+eol` is end-of-life and `sqlite3` 3.x moves to build hooks and native assets. *Verify:* the migration plan from the `sqlite3` and `drift` docs. Highest build-system risk; treat as its own project. Gate includes an unchanged DB file opening and a SQLite version change check.
+2. **`local_auth` 2 to 3.0.4** (done in code). Affects unlock only, not stored data, but breaking unlock is a lockout. *Verify:* Android activity requirements (`FlutterFragmentActivity`), API renames, and the fail-closed behaviour in ADR-0004.
+3. **`file_picker` 12 to 13.6.3** (done in code). Was a beta constraint. Backup import and export depend on it: test import, export and share end to end on a device.
+4. **`sqlite3` / `sqlite3_flutter_libs`** (done in code). The move to `sqlite3` 3.x build hooks had already happened; see 2d above.
+
+Android theme note: the `local_auth` README asks for a `Theme.AppCompat` `LaunchTheme` to avoid crashes on Android 8 and below. The app uses `Theme.Light/Black.NoTitleBar`. The 2.3.0 README said the same and the underlying `androidx.biometric` 1.1.0 is unchanged, so this upgrade does not change it. Biometric unlock has not been tried on Android 7 or 8.
 
 ### Phase 3: blocked or deferred (find the blocker first)
 `flex_color_scheme` 9.0.0, `google_fonts` 9.0.0, `flutter_slidable` 5.2.0, `sqlite3` 3.9.1 and `xml` 7.1.0 are not resolvable today. Record the real cause per package with `flutter pub deps` / a dry-run on a scratch branch (likely a constraint in another package, not necessarily the SDK). Revisit when the blocker moves.
@@ -87,4 +89,4 @@ Open question: 11 cannot read data written before 10 unless a 10.x build opened 
 ## 4. Before starting
 - Re-run `flutter pub outdated` (the 109 figure includes dev and transitive packages; only the direct list above is actionable).
 - Phase "-1" (done, no user-visible change): DB-path test and frozen v1.12.0 encrypted backup fixture. Limits: the path test mocks `getDatabasesPath`, so it cannot catch `sqflite` itself returning a different folder on a device; neither test covers secure storage or an in-place upgrade. The release gate still covers those.
-- Work on a branch per phase; do not combine a data-tier family with anything else.
+- Work on a branch per phase; do not combine a data-tier family with anything else (exception: 2b to 2d share one PR by the user's decision on 2026-12-23).
